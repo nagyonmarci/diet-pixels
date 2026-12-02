@@ -1,11 +1,17 @@
-FROM node:22-alpine AS deps
+# deps runs on the build host's native arch: pnpm 12's Rust binary dies with
+# SIGILL under QEMU (multi-arch publish). It installs the *target* arch's
+# native packages (sharp, next-swc) via --cpu/--os/--libc instead.
+# hadolint ignore=DL3029
+FROM --platform=$BUILDPLATFORM node:22-alpine AS deps
+ARG TARGETARCH
 WORKDIR /app
 COPY package.json pnpm-lock.yaml pnpm-workspace.yaml ./
 # pnpm version comes from package.json "packageManager" (single source of truth);
 # npm (not corepack) runs pnpm 12's install script that fetches its native binary.
 # hadolint ignore=DL3016
 RUN npm install -g "$(node -p "require('./package.json').packageManager")" \
- && pnpm install --frozen-lockfile
+ && pnpm install --frozen-lockfile --os=linux --libc=musl \
+      --cpu="$([ "$TARGETARCH" = amd64 ] && echo x64 || echo "$TARGETARCH")"
 
 FROM node:22-alpine AS builder
 WORKDIR /app
