@@ -90,7 +90,7 @@ signed, attested container image in the registry.
 
 | Workflow | File | Trigger | Purpose |
 | --- | --- | --- | --- |
-| **CI** | `ci.yml` | push / PR → `main` | 9 parallel quality and security gates |
+| **CI** | `ci.yml` | push / PR → `main` | 9 parallel quality and security gates, aggregated into the single required `CI OK` check |
 | **Publish** | `publish.yml` | CI success on `main` / `v*.*.*` tag | Multi-arch build, GHCR push, Cosign sign, smoke test |
 | **Release** | `release.yml` | `v*.*.*` tag | Create GitHub Release with auto-generated notes |
 | **Dependabot Auto-merge** | `dependabot-automerge.yml` | Dependabot PRs | Auto-merge patch/minor dependency updates |
@@ -189,13 +189,19 @@ dependency updates across three ecosystems, all scheduled for Monday 06:00 UTC:
 
 | Ecosystem | Directory | Grouping / exceptions |
 | --- | --- | --- |
-| **npm** | `/frontend` | `@radix-ui/*` bumped as a single PR; `next`, `react`, `react-dom` major updates blocked |
-| **Docker** | `/` | All base image updates |
+| **npm** | `/frontend` | All minor/patch bumps grouped into one PR; `next`, `react`, `react-dom` major updates blocked |
+| **Docker** | `/frontend` | All base image updates |
 | **GitHub Actions** | `/` | All action updates grouped into one PR |
 
+New releases must be at least 3 days old before Dependabot proposes them
+(`cooldown`), which filters out most hijacked/yanked package versions; security
+updates skip the cooldown.
+
 Patch and minor Dependabot PRs are auto-merged (squash) by
-`dependabot-automerge.yml` once CI passes. Major version bumps always require
-manual review.
+`dependabot-automerge.yml` once the required `CI OK` check passes — the `main`
+ruleset blocks direct pushes, force pushes and merges without green CI. Major
+version bumps always require manual review. Vulnerabilities can be reported
+privately, see [SECURITY.md](SECURITY.md).
 
 ---
 

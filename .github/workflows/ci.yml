@@ -8,6 +8,10 @@ on:
 
 permissions: {}
 
+concurrency:
+  group: ${{ github.workflow }}-${{ github.ref }}
+  cancel-in-progress: ${{ github.event_name == 'pull_request' }}
+
 jobs:
 
   secrets-scan:
@@ -210,3 +214,16 @@ jobs:
         with:
           sarif_file: trivy-results.sarif
           category: trivy-container
+
+  # Single required status check for the main ruleset, so adding/removing jobs
+  # never requires touching branch protection.
+  ci-ok:
+    name: CI OK
+    if: always()
+    needs: [secrets-scan, lint-dockerfile, type-check, dependency-audit, codeql, semgrep, license-check, bundle-size, build-and-scan]
+    runs-on: ubuntu-24.04
+    permissions: {}
+    steps:
+      - if: contains(needs.*.result, 'failure') || contains(needs.*.result, 'cancelled') || contains(needs.*.result, 'skipped')
+        run: exit 1
+      - run: echo "All CI gates passed"
