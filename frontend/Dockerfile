@@ -1,7 +1,11 @@
 FROM node:22-alpine AS deps
 WORKDIR /app
 COPY package.json pnpm-lock.yaml pnpm-workspace.yaml ./
-RUN corepack enable && pnpm install --frozen-lockfile
+# pnpm version comes from package.json "packageManager" (single source of truth);
+# npm (not corepack) runs pnpm 12's install script that fetches its native binary.
+# hadolint ignore=DL3016
+RUN npm install -g "$(node -p "require('./package.json').packageManager")" \
+ && pnpm install --frozen-lockfile
 
 FROM node:22-alpine AS builder
 WORKDIR /app
@@ -10,7 +14,7 @@ COPY . .
 ARG BUILD_MODE=server
 ENV NEXT_BUILD_MODE=${BUILD_MODE}
 ENV CI=true
-RUN corepack enable && pnpm run build
+RUN npm run build
 
 FROM node:22-alpine AS runner
 WORKDIR /app
