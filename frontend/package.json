@@ -53,6 +53,6 @@
     "tailwindcss": "^4.3.5",
     "typescript": "^7",
     "@size-limit/file": "^11",
-    "size-limit": "^11"
+    "size-limit": "^14"
   }
 }
