@@ -90,7 +90,7 @@ signed, attested container image in the registry.
 
 | Workflow | File | Trigger | Purpose |
 | --- | --- | --- | --- |
-| **CI** | `ci.yml` | push / PR → `main` | 9 parallel quality and security gates, aggregated into the single required `CI OK` check |
+| **CI** | `ci.yml` | push / PR → `main` | 10 parallel quality and security gates, aggregated into the single required `CI OK` check |
 | **Publish** | `publish.yml` | CI success on `main` / `v*.*.*` tag | Multi-arch build, GHCR push, Cosign sign, smoke test |
 | **Release** | `release.yml` | `v*.*.*` tag | Create GitHub Release with auto-generated notes |
 | **Dependabot Auto-merge** | `dependabot-automerge.yml` | Dependabot PRs | Auto-merge patch/minor dependency updates |
@@ -125,6 +125,7 @@ secrets-scan ──┬── type-check ──── bundle-size
 | **License Compliance** | `pnpm licenses list` | Every production dependency must use a GPL-3.0-compatible license (MIT, Apache-2.0, BSD, ISC, etc.); unlisted licenses fail the build |
 | **Bundle Size** | [size-limit](https://github.com/ai/size-limit) | Brotli-compressed JS bundle must stay ≤ 500 kB across all chunks |
 | **Docker Build & Trivy Scan** | [Trivy](https://github.com/aquasecurity/trivy) | Builds the production Docker image and scans OS packages and library dependencies for `CRITICAL`/`HIGH` CVEs; ignores vulnerabilities without a fix; results uploaded to Security tab as SARIF |
+| **Docker Build (arm64)** | Buildx + QEMU | Builds the `linux/arm64` image the same way `publish.yml` does and loads `sharp` in it, so arm64-only breakage fails the PR instead of the publish on `main` |
 
 ---
 
