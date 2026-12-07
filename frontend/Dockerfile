@@ -2,7 +2,7 @@
 # SIGILL under QEMU (multi-arch publish). It installs the *target* arch's
 # native packages (sharp, next-swc) via --cpu/--os/--libc instead.
 # hadolint ignore=DL3029
-FROM --platform=$BUILDPLATFORM node:22-alpine AS deps
+FROM --platform=$BUILDPLATFORM node:23-alpine AS deps
 ARG TARGETARCH
 WORKDIR /app
 COPY package.json pnpm-lock.yaml pnpm-workspace.yaml ./
@@ -13,7 +13,7 @@ RUN npm install -g "$(node -p "require('./package.json').packageManager")" \
  && pnpm install --frozen-lockfile --os=linux --libc=musl \
       --cpu="$([ "$TARGETARCH" = amd64 ] && echo x64 || echo "$TARGETARCH")"
 
-FROM node:22-alpine AS builder
+FROM node:23-alpine AS builder
 WORKDIR /app
 COPY --from=deps /app/node_modules ./node_modules
 COPY . .
@@ -22,7 +22,7 @@ ENV NEXT_BUILD_MODE=${BUILD_MODE}
 ENV CI=true
 RUN npm run build
 
-FROM node:22-alpine AS runner
+FROM node:23-alpine AS runner
 WORKDIR /app
 ENV NODE_ENV=production
 # Patch Alpine packages newer than the base image; drop npm/corepack/yarn, the
